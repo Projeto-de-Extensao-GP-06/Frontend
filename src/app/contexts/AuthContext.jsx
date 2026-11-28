@@ -1,10 +1,8 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { authService } from "../services/authService";
-import { limparSessaoAgenteArmazenada, removerSessaoAgenteLocal } from "../services/agentService";
+import { createChatSessionId, getStoredUser, getUserId, isCurrentChatUser, removeStoredChat, STORAGE_USER_KEY } from "../utils/chatStorage";
 
 const AuthContext = createContext({});
-
-const STORAGE_USER_KEY = "@sgpj:user";
 
 /**
  * Seleciona apenas os campos mínimos necessários para UX antes de salvar no localStorage.
@@ -13,70 +11,127 @@ const STORAGE_USER_KEY = "@sgpj:user";
  */
 function pickStorageData(data) {
     if (!data) return {};
-    const { id, nome, email, cargo, cargoNome } = data;
-    return { id, nome, email, cargo, cargoNome };
+    const { id, nome, email, cargo, cargoNome, chatSessionId } = data;
+    return { id, nome, email, cargo, cargoNome, chatSessionId };
 }
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const authVersion = useRef(0);
+    const userRef = useRef(user);
+    userRef.current = user;
 
     // Efeito executado apenas uma vez quando a aplicação inicializa
     useEffect(() => {
         async function validarSessao() {
+            const version = authVersion.current;
             const storedUser = localStorage.getItem(STORAGE_USER_KEY);
 
             // Se não há dados locais, não há sessão para validar
             if (!storedUser) {
+                removeStoredChat();
                 setLoading(false);
                 return;
             }
 
             try {
-                // Carrega dados prévios para manter a interface consistente durante a checagem
-                try {
-                    setUser(JSON.parse(storedUser));
-                } catch {
-                    // ignora falha de parse
-                }
-
                 // Valida com o backend se o cookie de sessão ainda é válido
                 // (se o access token estiver expirado, o interceptor renovará automaticamente via refresh-token)
                 const userData = await authService.me();
-                setUser(userData);
-                localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(pickStorageData(userData)));
+                if (version !== authVersion.current) return;
+                if (localStorage.getItem(STORAGE_USER_KEY) !== storedUser) {
+                    removeStoredChat();
+                    setUser(null);
+                    return;
+                }
+                const previousUser = getStoredUser(storedUser);
+                const sameUser = getUserId(previousUser) != null && getUserId(previousUser) === getUserId(userData);
+                if (!sameUser || !previousUser?.chatSessionId) {
+                    removeStoredChat();
+                }
+                const authenticatedUser = {
+                    ...userData,
+                    chatSessionId: sameUser && previousUser?.chatSessionId ? previousUser.chatSessionId : createChatSessionId(),
+                };
+                setUser(authenticatedUser);
+                localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(pickStorageData(authenticatedUser)));
             } catch (err) {
+                if (version !== authVersion.current) return;
                 // Sessão expirada ou inválida no backend (refresh token também expirou/revogado) — limpa dados locais
                 console.warn("Sessão inválida ou expirada:", err.message);
                 setUser(null);
-                localStorage.removeItem(STORAGE_USER_KEY);
-                removerSessaoAgenteLocal();
+                if (localStorage.getItem(STORAGE_USER_KEY) === storedUser) {
+                    localStorage.removeItem(STORAGE_USER_KEY);
+                }
+                removeStoredChat();
             } finally {
-                setLoading(false);
+                if (version === authVersion.current) setLoading(false);
             }
         }
 
+        const handleStorage = (event) => {
+            if (event.storageArea !== localStorage || (event.key !== STORAGE_USER_KEY && event.key !== null)) return;
+            const oldUser = getStoredUser(event.oldValue);
+            const newUser = getStoredUser(event.newValue);
+            if (event.key !== null && getUserId(oldUser) === getUserId(newUser) &&
+                oldUser?.chatSessionId && oldUser.chatSessionId === newUser?.chatSessionId) return;
+
+            authVersion.current += 1;
+            removeStoredChat();
+            if (!userRef.current) setLoading(false);
+        };
+
+        const handleFocus = () => {
+            const currentUser = userRef.current;
+            if (currentUser && !isCurrentChatUser(getUserId(currentUser), currentUser.chatSessionId)) {
+                authVersion.current += 1;
+                removeStoredChat();
+            }
+        };
+        const handleVisibility = () => {
+            if (document.visibilityState === "visible") handleFocus();
+        };
+
+        window.addEventListener("storage", handleStorage);
+        window.addEventListener("focus", handleFocus);
+        document.addEventListener("visibilitychange", handleVisibility);
         validarSessao();
+        return () => {
+            authVersion.current += 1;
+            window.removeEventListener("storage", handleStorage);
+            window.removeEventListener("focus", handleFocus);
+            document.removeEventListener("visibilitychange", handleVisibility);
+        };
     }, []);
 
     // Função de Login
     const login = async (email, senha) => {
         // Garante que nenhuma sessão em cache de outro usuário permaneça ao iniciar nova autenticação
-        removerSessaoAgenteLocal();
+        const version = ++authVersion.current;
+        removeStoredChat();
+        localStorage.removeItem(STORAGE_USER_KEY);
+        setUser(null);
 
         const userData = await authService.login(email, senha);
+        if (version !== authVersion.current || localStorage.getItem(STORAGE_USER_KEY)) {
+            throw new Error("A sessão foi alterada em outra aba. Faça login novamente.");
+        }
 
         // Atualiza estado e persiste apenas dados mínimos de UX no localStorage
-        setUser(userData);
-        localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(pickStorageData(userData)));
+        const authenticatedUser = { ...userData, chatSessionId: createChatSessionId() };
+        setUser(authenticatedUser);
+        localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(pickStorageData(authenticatedUser)));
 
-        return userData;
+        return authenticatedUser;
     };
 
     // Função de Logout
     const logout = async () => {
-        // Exclui a sessão do agente primeiro, enquanto o token do agente ainda é válido
-        await limparSessaoAgenteArmazenada();
+        const version = ++authVersion.current;
+        removeStoredChat();
+        localStorage.removeItem(STORAGE_USER_KEY);
+        setUser(null);
 
         try {
             // Logout do Backend Java
@@ -85,21 +140,21 @@ export function AuthProvider({ children }) {
             console.warn("Erro ao deslogar no backend:", err);
         }
 
+        if (version !== authVersion.current || localStorage.getItem(STORAGE_USER_KEY)) return;
         try {
             // Logout do Agent Backend (revoga token e remove cookies)
             await authService.logoutAgent();
         } catch (err) {
             console.warn("Erro ao deslogar no Agent Backend:", err);
-        } finally {
-            // Sempre limpa os dados locais, mesmo se os backends falharem
-            setUser(null);
-            localStorage.removeItem(STORAGE_USER_KEY);
         }
     };
 
     // Atualiza dados locais do usuário (ex: após salvar perfil)
     const updateUser = (updatedUser) => {
+        if (!isCurrentChatUser(getUserId(user), user?.chatSessionId)) return;
         setUser((currentUser) => {
+            if (!currentUser || currentUser.chatSessionId !== user.chatSessionId ||
+                !isCurrentChatUser(getUserId(user), user.chatSessionId)) return currentUser;
             const nextUser = { ...currentUser, ...updatedUser };
             localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(pickStorageData(nextUser)));
             return nextUser;

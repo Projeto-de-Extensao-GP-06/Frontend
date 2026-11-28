@@ -58,15 +58,9 @@ export function getUsuarioLogado() {
   }
 }
 
-export function salvarUsuarioLogado(usuario) {
-  localStorage.setItem("@sgpj:user", JSON.stringify(usuario));
-}
-
 export async function buscarPerfilAtual() {
   const response = await api.get("/auth/me");
-  const usuario = response.data;
-  salvarUsuarioLogado(usuario);
-  return usuario;
+  return response.data;
 }
 
 export async function alterarMinhaSenha({ senhaAtual, novaSenha }) {

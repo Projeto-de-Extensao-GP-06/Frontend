@@ -1,4 +1,5 @@
 import axios from "axios";
+import { removeStoredChat, STORAGE_USER_KEY } from "../utils/chatStorage";
 
 export const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL !== undefined ? import.meta.env.VITE_API_URL : (import.meta.env.DEV ? "http://localhost:8080" : ""),
@@ -41,12 +42,8 @@ const isPublicRoute = () => {
 };
 
 const handleSessionExpired = () => {
-    localStorage.removeItem("@sgpj:user");
-    try {
-        sessionStorage.removeItem("sgpj_maria_chat_session");
-    } catch {
-        // ignora falha ao acessar o sessionStorage
-    }
+    localStorage.removeItem(STORAGE_USER_KEY);
+    removeStoredChat();
     if (!isPublicRoute()) {
         window.location.replace("/login");
     }

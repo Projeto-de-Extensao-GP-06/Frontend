@@ -19,7 +19,6 @@ import { SelectDashboardModal, formatDateBr } from "../components/SelectDashboar
 import { IcsAttachmentCard } from "../components/IcsAttachmentCard";
 import { ChatChartCard } from "../components/ChatChartCard";
 import {
-  AGENT_CHAT_SESSION_STORAGE_KEY,
   enviarMensagemAoAgente,
   limparSessaoAgente,
   removerIdsProcesso,
@@ -32,6 +31,13 @@ import {
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
 import { useAuth } from "../contexts/AuthContext";
+import {
+  AGENT_CHAT_SESSION_STORAGE_KEY,
+  getUserId,
+  isCurrentChatUser,
+  removeStoredChat,
+  STORAGE_USER_KEY,
+} from "../utils/chatStorage";
 import "../../styles/ai-assistant-page.css";
 import "../../styles/select-process-modal.css";
 
@@ -60,17 +66,17 @@ const INITIAL_MESSAGE = {
   time: now(),
 };
 
-function readStoredSession(currentUserId) {
+function readStoredSession(currentUserId, chatSessionId) {
   try {
-    if (!currentUserId) return null;
+    if (!isCurrentChatUser(currentUserId, chatSessionId)) return null;
     const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const data = JSON.parse(raw);
     const nowTs = Date.now();
 
     // Garante que uma sessão salva por outro usuário nunca seja carregada
-    if (!data.userId || data.userId !== currentUserId) {
-      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    if (data.userId == null || data.userId !== currentUserId || data.chatSessionId !== chatSessionId) {
+      removeStoredChat();
       return null;
     }
 
@@ -89,12 +95,13 @@ function readStoredSession(currentUserId) {
   }
 }
 
-function persistSession(sessionObj, currentUserId) {
+function persistSession(sessionObj, currentUserId, chatSessionId) {
   try {
-    if (!currentUserId) return;
+    if (!isCurrentChatUser(currentUserId, chatSessionId)) return;
     const payload = {
       ...sessionObj,
       userId: currentUserId,
+      chatSessionId,
       lastActivity: Date.now(),
     };
     sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
@@ -104,24 +111,81 @@ function persistSession(sessionObj, currentUserId) {
 }
 
 function removeStoredSession() {
-  try {
-    sessionStorage.removeItem(SESSION_STORAGE_KEY);
-  } catch (e) {
-    console.error("Erro ao remover sessão do sessionStorage:", e);
-  }
+  removeStoredChat();
 }
 
 export default function AIAssistantPage() {
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const currentUserId = user?.id ?? user?.email ?? null;
+  const navigate = useNavigate();
+  const currentUserId = getUserId(user);
+  const chatSessionId = user?.chatSessionId;
+  const [chatAvailable, setChatAvailable] = useState(
+    () => isCurrentChatUser(currentUserId, chatSessionId)
+  );
+
+  useEffect(() => {
+    const checkChatSession = () => {
+      setChatAvailable(isCurrentChatUser(currentUserId, chatSessionId));
+    };
+    const handleStorage = (event) => {
+      if (event.storageArea === localStorage &&
+          (event.key === STORAGE_USER_KEY || event.key === null)) {
+        checkChatSession();
+      }
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") checkChatSession();
+    };
+
+    checkChatSession();
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", checkChatSession);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", checkChatSession);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [currentUserId, chatSessionId]);
+
+  if (!chatAvailable || !isCurrentChatUser(currentUserId, chatSessionId)) {
+    return (
+      <div className="ai-page">
+        <div className="ai-header">
+          <div className="ai-header__left">
+            <h1 className="ai-header__title">MarIA</h1>
+            <p>A sessão do chat foi encerrada. Entre novamente para usar a MarIA.</p>
+            <button className="ai-header__new-chat-btn" onClick={() => navigate("/login")}>
+              Ir para login
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return <ChatSession key={chatSessionId} currentUserId={currentUserId} chatSessionId={chatSessionId} />;
+}
+
+function ChatSession({ currentUserId, chatSessionId }) {
+  const navigate = useNavigate();
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const isSessionCurrent = () => mountedRef.current && isCurrentChatUser(currentUserId, chatSessionId);
 
   useEffect(() => {
     document.title = "SGPJ | MarIA";
   }, []);
 
   // Recupera dados salvos da sessão caso ainda estejam válidos e pertençam ao usuário atual
-  const [initialData] = useState(() => readStoredSession(currentUserId));
+  const [initialData] = useState(() => readStoredSession(currentUserId, chatSessionId));
   const hasSavedChat = Boolean(
     initialData?.messages && initialData.messages.some((m) => m.role === "user")
   );
@@ -217,7 +281,7 @@ export default function AIAssistantPage() {
 
   // Persiste a sessão no sessionStorage sempre que messages, sessionId, selectedProcess ou selectedDashboard mudarem
   useEffect(() => {
-    if (currentUserId && (sessionId || messages.length > 1 || selectedProcess || selectedDashboard)) {
+    if (currentUserId != null && (sessionId || messages.length > 1 || selectedProcess || selectedDashboard)) {
       persistSession(
         {
           sessionId,
@@ -225,10 +289,11 @@ export default function AIAssistantPage() {
           selectedProcess,
           selectedDashboard,
         },
-        currentUserId
+        currentUserId,
+        chatSessionId
       );
     }
-  }, [currentUserId, messages, sessionId, selectedProcess, selectedDashboard]);
+  }, [currentUserId, chatSessionId, messages, sessionId, selectedProcess, selectedDashboard]);
 
   // Monitora a inatividade: reseta se o tempo limite for atingido
   const handleInactivityExpiry = useCallback(() => {
@@ -246,7 +311,11 @@ export default function AIAssistantPage() {
 
   useEffect(() => {
     const checkExpiry = () => {
-      const stored = readStoredSession(currentUserId);
+      if (!isCurrentChatUser(currentUserId, chatSessionId)) {
+        removeStoredSession();
+        return;
+      }
+      const stored = readStoredSession(currentUserId, chatSessionId);
       // Se havia sessão ativa no estado mas o storage expirou
       if (!stored && (sessionId || messages.length > 1 || selectedProcess || selectedDashboard)) {
         handleInactivityExpiry();
@@ -271,17 +340,18 @@ export default function AIAssistantPage() {
       window.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("focus", checkExpiry);
     };
-  }, [currentUserId, sessionId, messages.length, selectedProcess, selectedDashboard, handleInactivityExpiry]);
+  }, [currentUserId, chatSessionId, sessionId, messages.length, selectedProcess, selectedDashboard, handleInactivityExpiry]);
 
   // "+ Nova conversa"
   const handleNewChat = async () => {
-    if (clearing || typing) return;
+    if (clearing || typing || !isSessionCurrent()) return;
     setClearing(true);
 
     try {
       if (sessionId) {
         await limparSessaoAgente(sessionId);
       }
+      if (!isSessionCurrent()) return;
       removeStoredSession();
       setSessionId(null);
       setSelectedProcess(null);
@@ -290,6 +360,7 @@ export default function AIAssistantPage() {
       triggerWelcomeWithTyping();
       toast.success("Nova conversa iniciada.");
     } catch (err) {
+      if (!isSessionCurrent()) return;
       console.error("Erro ao iniciar nova conversa no servidor:", err);
       removeStoredSession();
       setSessionId(null);
@@ -299,13 +370,13 @@ export default function AIAssistantPage() {
       triggerWelcomeWithTyping();
       toast.info("Nova conversa iniciada localmente.");
     } finally {
-      setClearing(false);
+      if (isSessionCurrent()) setClearing(false);
     }
   };
 
   const send = async () => {
     const text = input.trim();
-    if (!text || typing) return;
+    if (!text || typing || !isSessionCurrent()) return;
 
     const userMsg = {
       id: Date.now().toString(),
@@ -327,6 +398,7 @@ export default function AIAssistantPage() {
         } else {
           // Busca o processo inteiro no mesmo endpoint da tela de detalhes e remove todos os IDs
           const processoCompleto = await buscarProcessoCompletoPorId(selectedProcess.id);
+          if (!isSessionCurrent()) return;
           const semIds = removerIdsProcesso(processoCompleto);
           dadosProcesso = semIds;
           fullProcessRef.current = { id: selectedProcess.id, data: semIds };
@@ -339,6 +411,7 @@ export default function AIAssistantPage() {
         let generalData = dashboardCacheRef.current.generalData;
         if (!generalData) {
           generalData = await buscarDadosGeraisDashboard();
+          if (!isSessionCurrent()) return;
           dashboardCacheRef.current.generalData = generalData;
         }
         let filteredData = dashboardCacheRef.current.filteredByRange?.[rangeKey];
@@ -347,6 +420,7 @@ export default function AIAssistantPage() {
             selectedDashboard.dateFrom,
             selectedDashboard.dateTo
           );
+          if (!isSessionCurrent()) return;
           dashboardCacheRef.current.filteredByRange = {
             ...(dashboardCacheRef.current.filteredByRange || {}),
             [rangeKey]: filteredData,
@@ -365,6 +439,7 @@ export default function AIAssistantPage() {
         });
       }
 
+      if (!isSessionCurrent()) return;
       const data = await enviarMensagemAoAgente({
         message: text,
         sessionId,
@@ -372,6 +447,7 @@ export default function AIAssistantPage() {
         dadosDashboard,
       });
 
+      if (!isSessionCurrent()) return;
       if (data.sessionId) {
         setSessionId(data.sessionId);
       }
@@ -387,6 +463,7 @@ export default function AIAssistantPage() {
 
       setMessages((p) => [...p, assistantMsg]);
     } catch (error) {
+      if (!isSessionCurrent()) return;
       console.error("Erro ao comunicar com MarIA:", error);
 
       // Handle authentication errors from Agent Backend
@@ -408,7 +485,7 @@ export default function AIAssistantPage() {
       setMessages((p) => [...p, errorMsg]);
       toast.error("Erro ao enviar mensagem para a MarIA.");
     } finally {
-      setTyping(false);
+      if (isSessionCurrent()) setTyping(false);
     }
   };
 
