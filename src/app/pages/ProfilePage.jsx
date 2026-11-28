@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "../components/ui/button";
 import { useAuth } from "../contexts/AuthContext";
 import { startOneDriveLogin } from "../services/oneDriveService";
-import { buscarPerfilAtual, atualizarMeuPerfil, salvarUsuarioLogado, alterarMinhaSenha } from "../services/usuarioService";
+import { buscarPerfilAtual, atualizarMeuPerfil, alterarMinhaSenha } from "../services/usuarioService";
 import "../../styles/profile-page.css";
 
 export default function ProfilePage() {
@@ -135,7 +135,6 @@ export default function ProfilePage() {
         cargoNome: atualizado.cargoNome || currentUser.cargo?.nome || currentUser.cargoNome,
       };
 
-      salvarUsuarioLogado(novoUsuario);
       updateUser(novoUsuario);
       setCurrentUser(novoUsuario);
       setSaved(true);
