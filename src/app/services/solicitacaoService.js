@@ -21,12 +21,42 @@ function montarQuery(params, incluirDesempate = false) {
 
 function formatarData(dataIso) {
   if (!dataIso) return null;
+  try {
+    const stringUtc = String(dataIso).endsWith("Z") ? dataIso : `${dataIso}Z`;
+    const dataObj = new Date(stringUtc);
+    if (!isNaN(dataObj.getTime())) {
+      return dataObj.toLocaleDateString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+      });
+    }
+  } catch {}
   const [ano, mes, dia] = String(dataIso).split("T")[0].split("-");
   return ano && mes && dia ? `${dia}/${mes}/${ano}` : dataIso;
 }
 
 function formatarDataHora(dataIso) {
   if (!dataIso) return { data: "-", hora: null };
+  try {
+    const stringUtc = String(dataIso).endsWith("Z") ? dataIso : `${dataIso}Z`;
+    const dataObj = new Date(stringUtc);
+    if (!isNaN(dataObj.getTime())) {
+      const data = dataObj.toLocaleDateString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+      });
+      const hora = dataObj.toLocaleTimeString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      return { data, hora };
+    }
+  } catch {}
   const [data, horaCompleta] = String(dataIso).split("T");
   const [ano, mes, dia] = (data || "").split("-");
   const hora = horaCompleta ? horaCompleta.slice(0, 5) : null;

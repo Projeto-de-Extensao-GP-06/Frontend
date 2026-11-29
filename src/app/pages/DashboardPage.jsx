@@ -126,6 +126,24 @@ function getPresetDates(presetName) {
 function formatarDataHoraAudiencia(isoString) {
   if (!isoString) return "—";
   try {
+    const stringUtc = String(isoString).endsWith("Z") ? isoString : `${isoString}Z`;
+    const dataObj = new Date(stringUtc);
+    if (!isNaN(dataObj.getTime())) {
+      const data = dataObj.toLocaleDateString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+      });
+      const hora = dataObj.toLocaleTimeString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      return `${data} às ${hora}`;
+    }
+  } catch {}
+  try {
     const [dataParte, horaParte] = isoString.split("T");
     if (!dataParte) return isoString;
     const [ano, mes, dia] = dataParte.split("-");
