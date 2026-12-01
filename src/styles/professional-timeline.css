@@ -55,8 +55,9 @@
   .pro-timeline {
     padding: 1.5rem 0 0;
   }
+}
 
-  .pro-timeline__list {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2rem;
-  }
+.pro-timeline__list {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+}
