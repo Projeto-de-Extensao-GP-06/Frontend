@@ -351,6 +351,7 @@ export default function ProcessDetailPage() {
     const raw = process.raw;
     const payload = {
       numeroCnj: raw.processoApi?.numeroCnj || raw.numeroProcesso || null,
+      parteContraria: raw.parteContraria ?? null,
       descricaoCaso: raw.descricaoCaso,
       observacao: raw.obervacao || null,
       prioridadeId: raw.prioridade?.id,
@@ -595,6 +596,11 @@ export default function ProcessDetailPage() {
             <InfoRow
               label="Responsável"
               value={process.responsible}
+              variant="proc"
+            />
+            <InfoRow
+              label="Parte contrária"
+              value={process.parteContraria}
               variant="proc"
             />
             <InfoRow

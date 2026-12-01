@@ -113,6 +113,7 @@ export default function EditProcessPage() {
   });
 
   // campos do formulário
+  const [parteContraria, setParteContraria] = useState("");
   const [descricaoCaso, setDescricaoCaso] = useState("");
   const [prioridadeId, setPrioridadeId] = useState("");
   const [faseProcessoId, setFaseProcessoId] = useState("");
@@ -162,6 +163,7 @@ export default function EditProcessPage() {
         if (raw.clienteId) {
           setDocuments(await listarDocumentosDoCliente(raw.clienteId));
         }
+        const parteContrariaInicial = raw.parteContraria || "";
         const descricaoInicial = raw.descricaoCaso || "";
         const prioridadeInicial = raw.prioridade?.id ?? "";
         const faseInicial = raw.faseProcesso?.id ?? "";
@@ -169,6 +171,7 @@ export default function EditProcessPage() {
         const hearingDateInicial = parseDataBrParaInput(dadosProcesso.hearingDate);
         const hearingTimeInicial = dadosProcesso.hearingTime || "";
 
+        setParteContraria(parteContrariaInicial);
         setDescricaoCaso(descricaoInicial);
         setPrioridadeId(prioridadeInicial);
         setFaseProcessoId(faseInicial);
@@ -196,6 +199,7 @@ export default function EditProcessPage() {
         setInitialValues({
           responsavelId: responsavelId != null ? String(responsavelId) : "",
           cnj: cnjFormatado,
+          parteContraria: parteContrariaInicial,
           descricaoCaso: descricaoInicial,
           prioridadeId: String(prioridadeInicial),
           faseProcessoId: String(faseInicial),
@@ -320,6 +324,7 @@ export default function EditProcessPage() {
   // juntarObservacoes já ignora sozinha linhas vazias ou só com espaços.
   function montarPayloadBase() {
     const payload = {
+      parteContraria: parteContraria.trim() || null,
       descricaoCaso,
       observacao: juntarObservacoes(observacoesArray),
       prioridadeId: Number(prioridadeId),
@@ -380,6 +385,7 @@ export default function EditProcessPage() {
     initialValues && (
       String(responsavel?.id ?? "") !== initialValues.responsavelId ||
       cnj.replace(/\D/g, "") !== initialValues.cnj.replace(/\D/g, "") ||
+      parteContraria.trim() !== initialValues.parteContraria.trim() ||
       descricaoCaso.trim() !== initialValues.descricaoCaso.trim() ||
       String(prioridadeId) !== initialValues.prioridadeId ||
       String(faseProcessoId) !== initialValues.faseProcessoId ||
@@ -817,6 +823,22 @@ export default function EditProcessPage() {
               {process.clientName || "Cliente não informado"}
             </div>
           )}
+        </div>
+
+        {/* Parte contrária */}
+        <div className="edit-process-field">
+          <Label className="edit-process-label" htmlFor="edit-process-parte-contraria">
+            Parte contrária
+          </Label>
+          <Input
+            id="edit-process-parte-contraria"
+            type="text"
+            value={parteContraria}
+            onChange={(e) => setParteContraria(e.target.value)}
+            placeholder="Ex: Nome ou razão social da parte contrária"
+            maxLength={255}
+            className="edit-process-input"
+          />
         </div>
 
         {/* Usuário responsável */}
