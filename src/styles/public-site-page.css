@@ -251,6 +251,13 @@
   background-size: contain;
 }
 
+@media (max-width: 767px) {
+  .site-image-bg {
+    background-position: center top;
+    background-size: cover;
+  }
+}
+
 .site-hero__fade {
   position: absolute;
   inset: 0 auto 0 0;
