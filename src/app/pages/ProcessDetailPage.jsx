@@ -551,6 +551,26 @@ export default function ProcessDetailPage() {
             </button>
           </div>
 
+          <div
+            className={`proc-hearing-bar${
+              !(process.hearingDate && process.hearingDate !== "—")
+                ? " proc-hearing-bar--empty"
+                : ""
+            }`}
+          >
+            <div className="proc-hearing-bar__info">
+              <Calendar size={15} className="proc-hearing-bar__icon" />
+              <span className="proc-hearing-bar__label">
+                Data da audiência:
+              </span>
+              <span className="proc-hearing-bar__value">
+                {process.hearingDate && process.hearingDate !== "—"
+                  ? `${process.hearingDate}${process.hearingTime ? ` às ${process.hearingTime}` : ""}`
+                  : "Não definida"}
+              </span>
+            </div>
+          </div>
+
           <div className="proc-grid">
             <InfoRow
               label="Fase"
@@ -607,15 +627,6 @@ export default function ProcessDetailPage() {
               label="Valor da causa"
               value={fmt(process.value)}
               mono
-              variant="proc"
-            />
-            <InfoRow
-              label="Data da audiência"
-              value={
-                process.hearingDate && process.hearingDate !== "—"
-                  ? `${process.hearingDate}${process.hearingTime ? ` às ${process.hearingTime}` : ""}`
-                  : "Não definida"
-              }
               variant="proc"
             />
             <div className="proc-grid__full">
