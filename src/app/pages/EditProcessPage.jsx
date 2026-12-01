@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "react-router";
-import { ArrowLeft, X, Trash2, Save, CheckCircle, AlertTriangle, Loader2, Plus, CloudUpload, Users, Search } from "lucide-react";
+import { ArrowLeft, X, Trash2, Save, CheckCircle, AlertTriangle, Loader2, Plus, CloudUpload, Users, Search, Lock } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -791,11 +791,9 @@ export default function EditProcessPage() {
             Número CNJ
           </Label>
           {hasExistingCnj ? (
-            <Label
-              className="edit-process-input edit-process-input--mono edit-process-input-cadeado"
-              style={{ fontSize: "0.875rem", fontWeight: "normal", padding: "0.2rem" }}
-            >
-              {cnj}
+            <Label className="edit-process-input edit-process-input--readonly edit-process-input--mono edit-process-input-cadeado">
+              <span>{cnj}</span>
+              <Lock size={15} className="edit-process-lock-icon" aria-hidden="true" />
             </Label>
           ) : (
             <Input
@@ -819,8 +817,9 @@ export default function EditProcessPage() {
               <ClientCard client={selectedClient} showChevron={false} />
             </div>
           ) : (
-            <div className="edit-process-input" style={{ opacity: 0.6 }}>
-              {process.clientName || "Cliente não informado"}
+            <div className="edit-process-input edit-process-input--readonly edit-process-input-cadeado">
+              <span>{process.clientName || "Cliente não informado"}</span>
+              <Lock size={15} className="edit-process-lock-icon" aria-hidden="true" />
             </div>
           )}
         </div>
@@ -907,24 +906,29 @@ export default function EditProcessPage() {
           <Label className="edit-process-label" htmlFor="edit-process-tribunal">
             Sigla Tribunal
           </Label>
-          <Label className="edit-process-input edit-process-input--mono edit-process-input-cadeado" style={{ fontSize: "0.875rem", fontWeight: "normal", padding: "0.2rem" }}>
-            {tribunais.find(t => t.id === siglaTribunalId)?.siglaTribunal || process.raw?.siglaTribunal?.nome || "Tribunal não selecionado"}
+          <Label className="edit-process-input edit-process-input--readonly edit-process-input--mono edit-process-input-cadeado">
+            <span>{tribunais.find(t => t.id === siglaTribunalId)?.siglaTribunal || process.raw?.siglaTribunal?.nome || "Tribunal não selecionado"}</span>
+            <Lock size={15} className="edit-process-lock-icon" aria-hidden="true" />
           </Label>
         </div>
 
         <div className="edit-process-grid edit-process-grid--2">
           <div className="edit-process-field">
             <Label className="edit-process-label">Assunto</Label>
-            <Label className="edit-process-input edit-process-input--readonly edit-process-input-cadeado" style={{ fontSize: "0.875rem", fontWeight: "normal", padding: "0.2rem" }}>
-              {process.subject}
+            <Label className="edit-process-input edit-process-input--readonly edit-process-input-cadeado">
+              <span>{process.subject}</span>
+              <Lock size={15} className="edit-process-lock-icon" aria-hidden="true" />
             </Label>
           </div>
           <div className="edit-process-field">
             <Label className="edit-process-label">Último movimento</Label>
-            <Label className="edit-process-input edit-process-input--readonly edit-process-input-cadeado" style={{ fontSize: "0.875rem", fontWeight: "normal", padding: "0.2rem" }}>
-              {process.lastMovement
-                ? `${process.lastMovement.description} - ${process.lastMovement.timestamp}`
-                : "Não informado"}
+            <Label className="edit-process-input edit-process-input--readonly edit-process-input-cadeado">
+              <span>
+                {process.lastMovement
+                  ? `${process.lastMovement.description} - ${process.lastMovement.timestamp}`
+                  : "Não informado"}
+              </span>
+              <Lock size={15} className="edit-process-lock-icon" aria-hidden="true" />
             </Label>
           </div>
         </div>
