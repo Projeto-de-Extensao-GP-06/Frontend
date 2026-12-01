@@ -34,7 +34,21 @@ jobs:
       - name: Build de producao (Vite)
         run: npm run build
 
+      - name: Verificar credenciais AWS
+        id: check-aws
+        run: |
+          if [ -n "${{ secrets.AWS_ACCESS_KEY_ID }}" ] && [ -n "${{ secrets.AWS_SECRET_ACCESS_KEY }}" ]; then
+            echo "has_credentials=true" >> $GITHUB_OUTPUT
+            echo "Credenciais AWS encontradas no repositorio."
+          else
+            echo "has_credentials=false" >> $GITHUB_OUTPUT
+            echo "Aviso: Credenciais AWS ausentes nos secrets. As etapas de ECR e Deploy serao ignoradas (build Vite concluido com sucesso)."
+          fi
+
       - name: Configurar credenciais AWS
+        if: steps.check-aws.outputs.has_credentials == 'true'
+        id: aws-auth
+        continue-on-error: true
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -43,10 +57,12 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login no Amazon ECR
+        if: steps.check-aws.outputs.has_credentials == 'true' && steps.aws-auth.outcome == 'success'
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build e Push da imagem Docker para o ECR
+        if: steps.check-aws.outputs.has_credentials == 'true' && steps.aws-auth.outcome == 'success'
         id: build-push
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
@@ -57,10 +73,16 @@ jobs:
           echo "image=$IMAGE_URI" >> $GITHUB_OUTPUT
           echo "Imagem do Frontend enviada com sucesso para o ECR: $IMAGE_URI"
 
+      - name: Aviso de credenciais expiradas ou ausentes
+        if: steps.check-aws.outputs.has_credentials != 'true' || steps.aws-auth.outcome != 'success'
+        run: |
+          echo "::warning::Credenciais AWS invalidas ou expiradas (comum no AWS Academy). O build Vite foi gerado com sucesso, mas o push para o ECR foi ignorado."
+
   deploy:
     name: Deploy nas EC2s de App via SSM
     runs-on: ubuntu-latest
     needs: build-and-push
+    if: needs.build-and-push.outputs.image != ''
 
     steps:
       - name: Configurar credenciais AWS
