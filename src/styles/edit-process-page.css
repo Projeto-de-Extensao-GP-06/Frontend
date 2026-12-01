@@ -215,7 +215,20 @@
 }
 
 .edit-process-input-cadeado {
-  background: #f4f6fa !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: #e7ecf4 !important;
+  border-color: #d5dce8;
+  color: #4b5563;
+  font-weight: 400;
+  cursor: not-allowed;
+}
+
+.edit-process-lock-icon {
+  flex-shrink: 0;
+  color: #6b7280;
 }
 
 .edit-process-input,

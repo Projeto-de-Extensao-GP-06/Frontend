@@ -45,6 +45,7 @@ export default function NewProcessPage() {
   const [selectedClient, setSelectedClient] = useState(null);
   const [isSelectModalOpen, setIsSelectModalOpen] = useState(false);
   const [cnj, setCnj] = useState("");
+  const [parteContraria, setParteContraria] = useState("");
   const [prioridadeId, setPrioridadeId] = useState("");
   const [faseProcessoId, setFaseProcessoId] = useState("");
   const [causeValue, setCauseValue] = useState("");
@@ -111,6 +112,7 @@ export default function NewProcessPage() {
   // Refs para foco no primeiro campo inválido
   const cnjRef = useRef(null);
   const clientBtnRef = useRef(null);
+  const parteContrariaRef = useRef(null);
   const prioridadeRef = useRef(null);
   const faseRef = useRef(null);
   const causeValueRef = useRef(null);
@@ -195,6 +197,11 @@ export default function NewProcessPage() {
     // 1. Cliente obrigatório
     if (!selectedClient) {
       newErrors.cliente = "Selecione o cliente do processo.";
+    }
+
+    // 1.1 Parte contrária opcional (máx 255)
+    if (parteContraria.trim().length > 255) {
+      newErrors.parteContraria = "A parte contrária não pode ter mais de 255 caracteres.";
     }
 
     // 2. Prioridade obrigatória
@@ -293,6 +300,7 @@ export default function NewProcessPage() {
       const fieldOrder = [
         { key: "cnj", ref: cnjRef },
         { key: "cliente", ref: clientBtnRef },
+        { key: "parteContraria", ref: parteContrariaRef },
         { key: "prioridade", ref: prioridadeRef },
         { key: "fase", ref: faseRef },
         { key: "valorCausa", ref: causeValueRef },
@@ -341,6 +349,7 @@ export default function NewProcessPage() {
 
     const payload = {
       clienteId: Number(selectedClient.id),
+      parteContraria: parteContraria.trim() || null,
       descricaoCaso: description.trim(),
       observacao: juntarObservacoes(observations) || null,
       prioridadeId: Number(prioridadeId),
@@ -615,6 +624,31 @@ export default function NewProcessPage() {
               if (errors.cliente) setErrors((prev) => ({ ...prev, cliente: undefined }));
             }}
           />
+        </div>
+
+        {/* Parte contrária */}
+        <div className="edit-process-field">
+          <Label className="edit-process-label" htmlFor="new-process-parte-contraria">
+            Parte contrária (opcional)
+          </Label>
+          <Input
+            ref={parteContrariaRef}
+            id="new-process-parte-contraria"
+            type="text"
+            value={parteContraria}
+            onChange={(event) => {
+              setParteContraria(event.target.value);
+              if (errors.parteContraria) setErrors((prev) => ({ ...prev, parteContraria: undefined }));
+            }}
+            placeholder="Ex: Nome ou razão social da parte contrária"
+            maxLength={255}
+            className="edit-process-input"
+          />
+          {errors.parteContraria && (
+            <p className="edit-process-field-error" style={{ color: "#ef4444", fontSize: "0.8125rem", marginTop: "4px" }}>
+              {errors.parteContraria}
+            </p>
+          )}
         </div>
 
         {/* Prioridade e Fase */}

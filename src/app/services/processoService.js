@@ -102,6 +102,7 @@ export function mapearProcesso(p) {
     id: p.id,
     cnj: formatarCnj(p.processoApi?.numeroCnj || p.numeroProcesso),
     clientName: p.clientNomeRazaoSocial || "Sem nome",
+    parteContraria: p.parteContraria?.trim() || "-",
     tribunal: (p.siglaTribunal?.siglaTribunal || p.siglaTribunal?.nome)?.toUpperCase() || "-",
     status: p.status ? p.status.trim().toLowerCase() : "ativo",
     priority: p.prioridade?.nome ? p.prioridade.nome.trim().toLowerCase() : "baixa",
@@ -310,6 +311,7 @@ export async function enviarDocumentosDoCliente({ arquivos, tipoDocumentoId, cli
 function montarPayloadExistente(raw, observacao) {
   return {
     numeroCnj: raw.processoApi?.numeroCnj || raw.numeroProcesso || null,
+    parteContraria: raw.parteContraria ?? null,
     descricaoCaso: raw.descricaoCaso,
     observacao,
     prioridadeId: raw.prioridade?.id,
@@ -320,6 +322,7 @@ function montarPayloadExistente(raw, observacao) {
     status: raw.status,
     motivoStatusProcessoId: raw.motivoStatusId ?? undefined,
     justificativa: raw.justificativa || undefined,
+    usuarioResponsavelId: raw.usuarioResponsavelId ?? undefined,
   };
 }
 

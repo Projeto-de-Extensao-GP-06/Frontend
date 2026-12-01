@@ -3,6 +3,7 @@ import { Check, ArrowRight, ArrowLeft, X, AlertCircle, FileCheck, Building2, Use
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { brazilStates, phases } from "../data/mockData";
 import { maskCPF, maskCNPJ, maskRG, maskCEP, maskCNJ, maskCurrency, maskPhone } from "../utils/masks";
+import { isValidCPF } from "../utils/validators";
 import { useCepLookup } from "../hooks/useCepLookup";
 import "../../styles/accept-request-modal.css";
 
@@ -46,6 +47,7 @@ export function AcceptRequestModal({ open, onOpenChange, request, onConfirmAccep
 
   // Step 3 - Process info
   const [cnj, setCnj] = useState("");
+  const [parteContraria, setParteContraria] = useState("");
   const [priority, setPriority] = useState("média");
   const [phase, setPhase] = useState(phases[0] || "Inicial");
   const [hearingDate, setHearingDate] = useState("");
@@ -87,6 +89,7 @@ export function AcceptRequestModal({ open, onOpenChange, request, onConfirmAccep
       setState(request.state || "SP");
 
       setCnj(request.processNumber ? maskCNJ(request.processNumber) : "");
+      setParteContraria("");
       setPriority("média");
       setPhase(phases[0] || "Inicial");
       setHearingDate("");
@@ -127,6 +130,10 @@ export function AcceptRequestModal({ open, onOpenChange, request, onConfirmAccep
         }
         if (!cpf.trim() || cpf.replace(/\D/g, "").length !== 11) {
           setErrorMsg("Por favor, preencha um CPF válido (11 dígitos).");
+          return false;
+        }
+        if (!isValidCPF(cpf)) {
+          setErrorMsg("CPF inválido. Verifique os dígitos informados.");
           return false;
         }
         if (!profession.trim()) {
@@ -234,6 +241,7 @@ export function AcceptRequestModal({ open, onOpenChange, request, onConfirmAccep
         },
         process: {
           cnj: (cnj || request?.processNumber || "").replace(/\D/g, "") || null,
+          parteContraria: parteContraria.trim() || null,
           priority,
           phase,
           hearingDate: hearingDate || null,
@@ -711,6 +719,20 @@ export function AcceptRequestModal({ open, onOpenChange, request, onConfirmAccep
                     onChange={(e) => setCnj(maskCNJ(e.target.value))}
                     placeholder="0000000-00.0000.0.00.0000"
                     maxLength={25}
+                  />
+                </div>
+
+                <div className="accept-field">
+                  <label className="accept-label">
+                    Parte Contrária <span className="accept-optional">(se houver)</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="accept-input"
+                    value={parteContraria}
+                    onChange={(e) => setParteContraria(e.target.value)}
+                    placeholder="Ex: Nome ou razão social da parte contrária"
+                    maxLength={255}
                   />
                 </div>
 

@@ -138,6 +138,11 @@
   gap: 1.25rem;
 }
 
+.edit-client-section--contacts .edit-client-input,
+.edit-client-section--contacts .edit-client-select {
+  background: #f4f6fa;
+}
+
 .edit-client-grid {
   display: grid;
   gap: 1rem;
@@ -174,9 +179,39 @@
   height: 2.75rem;
   border: 1px solid #e4e8f2;
   border-radius: 0.75rem;
-  background: #f4f6fa;
+  background: #fffb;
   color: #1a2237;
   font-size: 1rem;
+}
+
+.edit-client-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.edit-client-input:disabled,
+.edit-client-select:disabled {
+  background: #e7ecf4;
+  border-color: #d5dce8;
+  color: #4b5563;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.edit-client-input--locked {
+  padding-right: 2.25rem;
+}
+
+select.edit-client-input--locked {
+  appearance: none;
+}
+
+.edit-client-lock-icon {
+  position: absolute;
+  right: 0.75rem;
+  color: #6b7280;
+  pointer-events: none;
 }
 
 .edit-client-input--mono {

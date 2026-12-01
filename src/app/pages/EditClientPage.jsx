@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "react-router";
-import { ArrowLeft, Save, Building2, User, Plus, X, CheckCircle } from "lucide-react";
+import { ArrowLeft, Save, Building2, User, Plus, X, CheckCircle, Lock } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -466,27 +466,30 @@ function Field({
       <Label className="edit-client-label">
         {label}
       </Label>
-      {as === "select" ? (
-        <select
-          value={value}
-          onChange={onChange}
-          className="edit-client-input"
-          disabled={disabled}
-          {...props}
-        >
-          {children}
-        </select>
-      ) : (
-        <Input
-          type={type}
-          value={value}
-          onChange={onChange}
-          placeholder={placeholder}
-          maxLength={maxLength}
-          disabled={disabled}
-          className={`edit-client-input ${mono ? "edit-client-input--mono" : ""}`}
-          {...props}
-        />
-      )}
+      <div className="edit-client-input-wrap">
+        {as === "select" ? (
+          <select
+            value={value}
+            onChange={onChange}
+            className={`edit-client-input ${disabled ? "edit-client-input--locked" : ""}`}
+            disabled={disabled}
+            {...props}
+          >
+            {children}
+          </select>
+        ) : (
+          <Input
+            type={type}
+            value={value}
+            onChange={onChange}
+            placeholder={placeholder}
+            maxLength={maxLength}
+            disabled={disabled}
+            className={`edit-client-input ${mono ? "edit-client-input--mono" : ""} ${disabled ? "edit-client-input--locked" : ""}`}
+            {...props}
+          />
+        )}
+        {disabled && <Lock size={15} className="edit-client-lock-icon" aria-hidden="true" />}
+      </div>
     </div>;
 }

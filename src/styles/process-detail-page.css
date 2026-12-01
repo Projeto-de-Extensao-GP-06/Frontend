@@ -933,7 +933,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.75rem;
   background: #f8fafc;
   border: 1px solid #e8ecf4;
   border-radius: 0.75rem;
@@ -997,6 +997,64 @@
     width: 100%;
     justify-content: center;
   }
+}
+
+/* Hearing Date Highlight Bar */
+.proc-hearing-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid #2563eb;
+  border-radius: 0.75rem;
+}
+
+.proc-hearing-bar__info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4375rem;
+  font-size: 0.875rem;
+}
+
+.proc-hearing-bar__icon {
+  color: #2563eb;
+  flex-shrink: 0;
+}
+
+.proc-hearing-bar__label {
+  color: #1e40af;
+  font-weight: 600;
+}
+
+.proc-hearing-bar__value {
+  color: #0f2357;
+  font-weight: 700;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.875rem;
+}
+
+.proc-hearing-bar--empty {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  border-left-color: #94a3b8;
+}
+
+.proc-hearing-bar--empty .proc-hearing-bar__icon {
+  color: #64748b;
+}
+
+.proc-hearing-bar--empty .proc-hearing-bar__label {
+  color: #475569;
+}
+
+.proc-hearing-bar--empty .proc-hearing-bar__value {
+  color: #64748b;
+  font-weight: 500;
 }
 
 /* Observações: contador e estado desabilitado */
