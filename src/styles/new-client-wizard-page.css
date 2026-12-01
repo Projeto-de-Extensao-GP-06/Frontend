@@ -1,6 +1,7 @@
 .wizard-page {
   max-width: 1440px;
-  min-height: calc(100vh - 64px);
+  min-height: calc(100vh - var(--app-header-height, 64px));
+  min-height: calc(100dvh - var(--app-header-height, 64px));
   margin: 0 auto;
   padding: 1.5rem clamp(1rem, 2vw, 2rem) 2.5rem;
   color: #17233f;

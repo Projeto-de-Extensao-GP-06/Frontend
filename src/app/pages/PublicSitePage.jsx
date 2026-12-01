@@ -15,7 +15,7 @@ import { maskPhone, maskCNJ, maskCNPJ } from "../utils/masks";
 import { isValidCNPJ, isValidEmail, isValidPhone, isValidCNJ } from "../utils/validators";
 import { criarSolicitacao } from "../services/solicitacaoService";
 import siteLogoImage from "../../imports/nova_logo.png";
-import aboutPhoto from "../../imports/thauany.png";
+import aboutPhoto from "../../imports/thauany.jpeg";
 import { BrandLogo } from "../components/BrandLogo";
 import { ProfessionalTimeline } from "../components/ProfessionalTimeline";
 import "../../styles/public-site-page.css";
