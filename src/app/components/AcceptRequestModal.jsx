@@ -3,6 +3,7 @@ import { Check, ArrowRight, ArrowLeft, X, AlertCircle, FileCheck, Building2, Use
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { brazilStates, phases } from "../data/mockData";
 import { maskCPF, maskCNPJ, maskRG, maskCEP, maskCNJ, maskCurrency, maskPhone } from "../utils/masks";
+import { isValidCPF } from "../utils/validators";
 import { useCepLookup } from "../hooks/useCepLookup";
 import "../../styles/accept-request-modal.css";
 
@@ -129,6 +130,10 @@ export function AcceptRequestModal({ open, onOpenChange, request, onConfirmAccep
         }
         if (!cpf.trim() || cpf.replace(/\D/g, "").length !== 11) {
           setErrorMsg("Por favor, preencha um CPF válido (11 dígitos).");
+          return false;
+        }
+        if (!isValidCPF(cpf)) {
+          setErrorMsg("CPF inválido. Verifique os dígitos informados.");
           return false;
         }
         if (!profession.trim()) {

@@ -4,6 +4,34 @@
  */
 
 /**
+ * Validação de CPF (11 dígitos numéricos, rejeita sequências repetidas e valida dígitos verificadores).
+ * Algoritmo Mod11 compatível com CpfCnpjValidator do backend.
+ */
+export function isValidCPF(value) {
+  if (!value) return false;
+  const digits = String(value).replace(/\D/g, "");
+
+  if (digits.length !== 11) return false;
+
+  // Rejeita sequências com todos os dígitos iguais (ex: 00000000000, 11111111111)
+  if (/^(\d)\1{10}$/.test(digits)) return false;
+
+  let sum = 0;
+  for (let i = 0; i < 9; i++) {
+    sum += Number(digits[i]) * (10 - i);
+  }
+  const firstDigit = sum % 11 < 2 ? 0 : 11 - (sum % 11);
+  if (firstDigit !== Number(digits[9])) return false;
+
+  sum = 0;
+  for (let i = 0; i < 10; i++) {
+    sum += Number(digits[i]) * (11 - i);
+  }
+  const secondDigit = sum % 11 < 2 ? 0 : 11 - (sum % 11);
+  return secondDigit === Number(digits[10]);
+}
+
+/**
  * Validação de CNPJ (suporta numérico e alfanumérico padrão RFB).
  * Algoritmo Mod11 compatível com CpfCnpjValidator do backend.
  */
