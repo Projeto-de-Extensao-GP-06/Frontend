@@ -773,6 +773,10 @@ function ChatSession({ currentUserId, chatSessionId }) {
           <Send size={16} className="ai-send-btn__icon" />
         </button>
       </div>
+
+      <p className="ai-disclaimer">
+        A IA pode cometer erros, sempre revise as informações enviadas e recebidas.
+      </p>
     </div>
   );
 }
