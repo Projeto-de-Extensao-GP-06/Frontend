@@ -86,7 +86,7 @@ export default function App() {
       button.style.setProperty(
         "bottom",
         window.matchMedia("(max-width: 640px)").matches
-          ? "calc(16px + env(safe-area-inset-bottom))"
+          ? "calc(6px + env(safe-area-inset-bottom))"
           : "65%",
         "important",
       );
